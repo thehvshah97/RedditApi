@@ -1,0 +1,813 @@
+{
+  "info": {
+    "name": "RedditApi Wrapper",
+    "description": "Postman collection for the RedditApi Spring Boot REST wrapper.\n\nQuick Start:\n1. Export your Reddit OAuth env vars (REDDIT_AUTH_TYPE, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_USER_AGENT, plus REDDIT_USERNAME/REDDIT_PASSWORD for PASSWORD flow).\n2. Start the server with `mvn spring-boot:run` (defaults to http://localhost:8080).\n3. If using AUTHORIZATION_CODE, run `Auth -> Get Authorize URL`, open the returned URL in a browser, approve, and let Reddit hit `/auth/callback`.\n4. Call any endpoint below; OAuth tokens are fetched, cached, and refreshed automatically by the server.\n\nThing ID prefixes: `t1_` = comment, `t3_` = post/link, `t4_` = message.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "subreddit",
+      "value": "java",
+      "type": "string"
+    },
+    {
+      "key": "articleId",
+      "value": "abc123",
+      "type": "string"
+    },
+    {
+      "key": "thingId",
+      "value": "t3_abc123",
+      "type": "string"
+    },
+    {
+      "key": "messageId",
+      "value": "t4_xyz789",
+      "type": "string"
+    },
+    {
+      "key": "targetUsername",
+      "value": "some_reddit_user",
+      "type": "string"
+    },
+    {
+      "key": "authCode",
+      "value": "replace_with_code_from_reddit",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "OAuth2 Authorization Code flow endpoints. Not required for PASSWORD or CLIENT_CREDENTIALS flows.",
+      "item": [
+        {
+          "name": "Get Authorize URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/authorize-url?state=my-state-123&permanent=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "authorize-url"],
+              "query": [
+                {
+                  "key": "state",
+                  "value": "my-state-123",
+                  "description": "Optional CSRF state string (auto-generated UUID if omitted)"
+                },
+                {
+                  "key": "permanent",
+                  "value": "true",
+                  "description": "true requests a refresh_token; false requests a temporary 1-hour token"
+                },
+                {
+                  "key": "scopes",
+                  "value": "identity read submit",
+                  "description": "Optional comma- or space-separated scopes override",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Returns the Reddit OAuth authorize URL. Open it in a browser to grant access."
+          }
+        },
+        {
+          "name": "OAuth Callback (Exchange Code)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/callback?code={{authCode}}&state=my-state-123",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "callback"],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "{{authCode}}",
+                  "description": "Authorization code returned by Reddit redirect"
+                },
+                {
+                  "key": "state",
+                  "value": "my-state-123",
+                  "description": "Optional state string echoed back for verification"
+                }
+              ]
+            },
+            "description": "Exchanges an authorization code for access/refresh tokens on the server. Returns sanitized metadata (never echoes raw tokens)."
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/token/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "token", "refresh"],
+              "query": [
+                {
+                  "key": "refreshToken",
+                  "value": "",
+                  "description": "Optional explicit refresh token; uses cached/configured refresh token if omitted",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Manually triggers an OAuth access token refresh using the stored or provided refresh token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "description": "Authenticated user account endpoints.",
+      "item": [
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/account/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["account", "me"]
+            },
+            "description": "Returns the authenticated user's profile (/api/v1/me)."
+          }
+        },
+        {
+          "name": "Get Karma",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/account/karma",
+              "host": ["{{baseUrl}}"],
+              "path": ["account", "karma"]
+            },
+            "description": "Returns karma breakdown by subreddit (/api/v1/me/karma)."
+          }
+        },
+        {
+          "name": "Get Trophies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/account/trophies",
+              "host": ["{{baseUrl}}"],
+              "path": ["account", "trophies"]
+            },
+            "description": "Returns trophies for the authenticated user (/api/v1/me/trophies)."
+          }
+        },
+        {
+          "name": "Get Preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/account/prefs",
+              "host": ["{{baseUrl}}"],
+              "path": ["account", "prefs"]
+            },
+            "description": "Returns account preferences (/api/v1/me/prefs)."
+          }
+        },
+        {
+          "name": "Update Preferences",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nightmode\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/account/prefs",
+              "host": ["{{baseUrl}}"],
+              "path": ["account", "prefs"]
+            },
+            "description": "Partially updates account preferences via PATCH /api/v1/me/prefs."
+          }
+        },
+        {
+          "name": "Get Friends",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/account/friends",
+              "host": ["{{baseUrl}}"],
+              "path": ["account", "friends"]
+            },
+            "description": "Returns the authenticated user's friends list (/api/v1/me/friends)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Links & Comments",
+      "description": "Create, edit, delete, vote, save, and read posts and comments.",
+      "item": [
+        {
+          "name": "Submit Link Post",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subreddit\": \"{{subreddit}}\",\n  \"title\": \"Example link post\",\n  \"kind\": \"link\",\n  \"url\": \"https://example.com\",\n  \"resubmit\": true,\n  \"nsfw\": false,\n  \"spoiler\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/submit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "submit"]
+            },
+            "description": "Submits a link post. `url` is required when `kind` is `link`."
+          }
+        },
+        {
+          "name": "Submit Text (Self) Post",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subreddit\": \"{{subreddit}}\",\n  \"title\": \"Example text post\",\n  \"kind\": \"self\",\n  \"text\": \"Hello from RedditApi wrapper!\",\n  \"nsfw\": false,\n  \"spoiler\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/submit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "submit"]
+            },
+            "description": "Submits a text (self) post. `text` is required when `kind` is `self`."
+          }
+        },
+        {
+          "name": "Add Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"thingId\": \"{{thingId}}\",\n  \"text\": \"Great post!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/comment",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "comment"]
+            },
+            "description": "Replies to a post (t3_...) or comment (t1_...)."
+          }
+        },
+        {
+          "name": "Edit Text",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"thingId\": \"{{thingId}}\",\n  \"text\": \"Updated body text.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/edit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "edit"]
+            },
+            "description": "Edits a self post (t3_...) or comment (t1_...) authored by the authenticated user."
+          }
+        },
+        {
+          "name": "Delete Thing",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/things/{{thingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "things", "{{thingId}}"]
+            },
+            "description": "Deletes a post (t3_...) or comment (t1_...) authored by the authenticated user."
+          }
+        },
+        {
+          "name": "Vote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"thingId\": \"{{thingId}}\",\n  \"direction\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vote",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "vote"]
+            },
+            "description": "`direction`: 1 = upvote, 0 = clear vote, -1 = downvote."
+          }
+        },
+        {
+          "name": "Save Thing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{thingId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/save",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "save"],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "reading-list",
+                  "description": "Optional Reddit Gold saved category",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Saves a post or comment."
+          }
+        },
+        {
+          "name": "Unsave Thing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{thingId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/unsave",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "unsave"]
+            },
+            "description": "Unsaves a post or comment."
+          }
+        },
+        {
+          "name": "Get Post Comments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/r/{{subreddit}}/comments/{{articleId}}?sort=top&limit=25&depth=3",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "r", "{{subreddit}}", "comments", "{{articleId}}"],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "top",
+                  "description": "confidence, top, new, controversial, old, random, qa, live"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "depth",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "Fetches a post and its comment tree."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subreddits",
+      "description": "Subreddit info, search, user subscriptions, and subscribe/unsubscribe.",
+      "item": [
+        {
+          "name": "Get Subreddit About",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subreddits/{{subreddit}}/about",
+              "host": ["{{baseUrl}}"],
+              "path": ["subreddits", "{{subreddit}}", "about"]
+            },
+            "description": "Returns metadata for a subreddit."
+          }
+        },
+        {
+          "name": "Get My Subreddits",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subreddits/mine/subscriber?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["subreddits", "mine", "subscriber"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "25",
+                  "description": "1 to 100"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "`where` path values: `subscriber`, `contributor`, `moderator`, `streams`."
+          }
+        },
+        {
+          "name": "Search Subreddits",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subreddits/search?q=programming&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["subreddits", "search"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "programming"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "1 to 100"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Searches subreddits by keyword."
+          }
+        },
+        {
+          "name": "Subscribe / Unsubscribe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subreddit\": \"{{subreddit}}\",\n  \"action\": \"sub\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/subreddits/subscribe",
+              "host": ["{{baseUrl}}"],
+              "path": ["subreddits", "subscribe"]
+            },
+            "description": "`action`: `sub` to subscribe or `unsub` to unsubscribe."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listings",
+      "description": "Front-page and subreddit listings with pagination. Valid `sort` values: hot, new, top, rising, best, controversial.",
+      "item": [
+        {
+          "name": "Get Front-Page Listing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/listings/hot?limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["listings", "hot"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "1 to 100"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "description": "Pagination cursor from previous response",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "t",
+                  "value": "week",
+                  "description": "Time filter for top/controversial: hour, day, week, month, year, all",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Fetches front-page posts sorted by `hot`, `new`, `top`, `rising`, `best`, or `controversial`."
+          }
+        },
+        {
+          "name": "Get Subreddit Listing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/listings/r/{{subreddit}}/top?limit=10&t=week",
+              "host": ["{{baseUrl}}"],
+              "path": ["listings", "r", "{{subreddit}}", "top"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "1 to 100"
+                },
+                {
+                  "key": "t",
+                  "value": "week",
+                  "description": "hour, day, week, month, year, all"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Fetches posts from a specific subreddit."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "description": "Global and subreddit post search.",
+      "item": [
+        {
+          "name": "Search All Reddit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=spring%20boot&sort=relevance&t=month&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["search"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "spring boot"
+                },
+                {
+                  "key": "sort",
+                  "value": "relevance",
+                  "description": "relevance, hot, top, new, comments"
+                },
+                {
+                  "key": "t",
+                  "value": "month",
+                  "description": "hour, day, week, month, year, all"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "1 to 100"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "restrictSr",
+                  "value": "false",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Searches posts across all of Reddit."
+          }
+        },
+        {
+          "name": "Search In Subreddit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search/r/{{subreddit}}?q=spring%20boot&sort=top&t=month&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["search", "r", "{{subreddit}}"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "spring boot"
+                },
+                {
+                  "key": "sort",
+                  "value": "top",
+                  "description": "relevance, hot, top, new, comments"
+                },
+                {
+                  "key": "t",
+                  "value": "month"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "restrictSr",
+                  "value": "true",
+                  "description": "Defaults to true for subreddit search",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Searches posts restricted to a specific subreddit."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "description": "Read, compose, and mark private messages read/unread.",
+      "item": [
+        {
+          "name": "Get Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/messages/inbox?limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["messages", "inbox"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "25"
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "`where` path values: `inbox`, `unread`, `sent`, `messages`, `comments`, `selfreply`, `mentions`."
+          }
+        },
+        {
+          "name": "Compose Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{targetUsername}}\",\n  \"subject\": \"Hello from RedditApi\",\n  \"text\": \"Testing compose endpoint.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/messages/compose",
+              "host": ["{{baseUrl}}"],
+              "path": ["messages", "compose"]
+            },
+            "description": "Sends a private message to a Reddit user."
+          }
+        },
+        {
+          "name": "Mark Message Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{messageId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/messages/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["messages", "read"]
+            },
+            "description": "Marks a message (t4_...) as read."
+          }
+        },
+        {
+          "name": "Mark Message Unread",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{messageId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/messages/unread",
+              "host": ["{{baseUrl}}"],
+              "path": ["messages", "unread"]
+            },
+            "description": "Marks a message (t4_...) as unread."
+          }
+        }
+      ]
+    }
+  ]
+}
